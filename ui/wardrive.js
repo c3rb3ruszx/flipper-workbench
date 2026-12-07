@@ -28,18 +28,67 @@ const DEFAULT_RE = new RegExp("^(" + [
   "ZTE[_-].*", "Orange-[0-9A-F]{4}", "MOVISTAR_[0-9A-F]{4}", "Ziggo[0-9]{7}", "UPC[0-9]{7}", "ARRIS-[0-9A-F]{4}",
   "TOTOLINK_.*", "MikroTik.*", "Belkin[._].*", "HOME-[0-9A-F]{4}", "ATT[0-9A-Za-z]{3}", "Alice-.*", "Wireless", "default", "dlink",
 ].join("|") + ")$", "i");
-const IOT_RE = /^(DIRECT-|HP[- ]?Print|HP[- ]?(OfficeJet|ENVY|DeskJet|LaserJet)|EPSON|Canon_|Brother|ESP[_-]?[0-9A-F]{6}$|ESP32|ESP8266|shelly|tasmota|sonoff|Chromecast|Ring-|wyze|SmartLife|Tuya|Philips[- ]?hue|hue|YI_|Dyson|LG_Smart|\[LG\]|\[TV\]|AndroidTV|BRAVIA|Sonos|Nest|Arlo|EZVIZ|Hikvision|Dahua|roborock|Ecovacs|Meross|Govee|Kasa|Tapo_|Broadlink)|roku|ipcam|ip-cam|camera/i;
-const HOTSPOT_RE = /iphone|^androidap|^android_?[0-9a-f]{4}$|galaxy|^pixel|redmi|^oneplus|^poco|^huawei (p|mate|nova)|^xperia|^moto|^oppo|^vivo|^realme|^honor|hotspot/i;
+const HOTSPOT_RE = /iphone|^androidap|^android_?[0-9a-f]{4}$|galaxy|^pixel|redmi|^oneplus|^poco|^huawei (p|mate|nova)|^xperia|^moto|^oppo|^vivo|^realme|^honor|^tecno|^infinix|^itel|^nokia|hotspot/i;
+
+// What kind of device a network belongs to, from its name (WiFi) and its maker (the MAC prefix; for Bluetooth
+// the maker is usually all there is, since most wardrive logs don't keep Bluetooth names). First match wins,
+// most specific first. Only clear signs count: a router merely named "Blink..." (an ISP) is not a camera.
+const DEV = [
+  ["camera", "Cameras", "Camera", "security cameras, recorders and their setup WiFi",
+    /hikvision|^ezviz|^imou|^dahua|reolink|^arlo|^wyze|^yi_|ipcam|ip-cam|\bcctv\b|\b[dn]vr\b|camera|\bcam[-_ ]?\d|^cam\b|tapo_?c\d|^annke|^uniview|^hik[-_]/i,
+    /Hikvision|Ezviz|Huacheng|Dahua|Uniview|Reolink|Axis Communications|Hanwha|Arlo|Wyze|Hangzhou Xiongmai|Shenzhen Bilian Tech|Imou/i],
+  ["doorbell", "Doorbells", "Doorbell", "video doorbells and door chimes",
+    /doorbell|door ?bell|^ring[-_ ]?(setup|[0-9a-f]{4,6})$|^eufy|nest ?hello|video ?door|^skybell|^aiphone/i, /Ring LLC|SkyBell|Aiphone/i],
+  ["ac", "Air conditioners", "Air conditioner", "split units and AC WiFi modules",
+    /a\/c|^gr-ac_|^net_ac_|midea_ac|^ac_[0-9a-f]{4}|air ?con|daikin|carrier|^tcl[-_ ]?ac|haier[-_ ]?ac/i, /Midea|GREE ELECTRIC|Daikin|Carrier|AUX Air|Fujitsu General/i],
+  ["appliance", "Home appliances", "Appliance", "fridges, washers, vacuums and other appliances",
+    /refrigerator|fridge|washer|dryer|dishwasher|oven|\[lg_|\[samsung\]|^lg_smart|roborock|ecovacs|irobot|roomba|dyson|^miele|^bsh|electrolux|whirlpool|vacuum/i,
+    /LG Innotek|Haier|Whirlpool|BSH Hausger|Electrolux|Miele|iRobot|Roborock|Ecovacs|Dyson|Arcelik|Beko/i],
+  ["solar", "Solar and power", "Solar or power", "inverters, solar loggers and batteries",
+    /^ap_\d{10}$|solar|inverter|growatt|shinewifi|deye|sofar|solarman|victron|sun2000|^eg4|easun|srne|ecoflow|bluetti|jackery|felicity|voltronic/i,
+    /IGEN Tech|Growatt|Victron|Huawei Digital Power|EcoFlow/i],
+  ["printer", "Printers", "Printer", "printers and scanners",
+    /^direct-.*(laserjet|officejet|deskjet|envy|hp|epson|canon|brother|xerox|kyocera|ricoh)|hp[- ]?print|laserjet|officejet|deskjet|^epson|^canon_|^brother|^xerox|^kyocera|^ricoh/i,
+    /XEROX|Hewlett Packard|^HP$|Seiko Epson|Canon|Brother Industries|Kyocera|Ricoh|Lexmark/i],
+  ["tv", "TVs and streaming", "TV or streamer", "smart TVs, TV boxes, speakers and streaming sticks",
+    /\[tv\]|bravia|chromecast|^roku|android ?tv|fire ?tv|firestick|webos|smart ?tv|apple ?tv|mi ?box|tv ?box|^sonos|^tcl\b|hisense|\[av\]|soundbar/i,
+    /Tonly|Gaoshengda|Roku|Sonos|Hisense|TCL King|Vizio|Amlogic/i],
+  ["car", "Cars", "Car", "car WiFi, dashcams and infotainment",
+    /mb ?wlan|^audi|vw[_ ]?wlan|^skoda|^seat_|tesla|^bmw|myvw|^mini_|^ford|^sync|mychevrolet|chevrolet|toyota|lexus|hyundai|^kia|nissan|mazda|porsche|volvo|^jeep|carplay|android ?auto|dashcam|dash ?cam|car ?wifi|^70mai|^ddpai/i,
+    /Harman\/Becker|Continental Automotive|Visteon|Alps Alpine|Panasonic Automotive|Bosch Car|Denso|Mitsubishi Electric Automotive/i],
+  ["tracker", "Trackers and telematics", "Tracker", "GPS trackers, fleet boxes and cellular modules",
+    /tracker|\bgps\b|telematic|^teltonika|airtag/i, /Teltonika|Quectel|Telit|Sierra Wireless|u-blox|SIMCom|Queclink|Concox|Calamp/i],
+  ["smarthome", "Smart home and IoT", "Smart home", "smart plugs, lights, sensors and WiFi modules",
+    /^smartlife|tuya|shelly|tasmota|sonoff|^esp[_-]?[0-9a-f]{4,}|esp32|esp8266|meross|govee|^kasa|^tapo_|philips[- ]?hue|^hue|broadlink|^wf\d_|wiz_|^yeelight|^lifx|\bbulb\b|\bled\b|smart ?plug|aqara|switchbot/i,
+    /Tuya|Espressif|Bouffalo|MXCHIP|High-Flying|AI-Link|Beken|Telink|Zengge|Qinheng|Feasycom|Silicon Laboratories|Shelly|Lumi United|Signify|Philips Lighting|Wiz Connected|Yeelight|LIFX|Belkin International|Allterco|Nordic Semiconductor/i],
+  ["phone", "Phones and gadgets", "Phone or gadget", "phones, hotspots, watches and earbuds",
+    HOTSPOT_RE, /^Apple$|^Samsung|Xiaomi|Huawei Device|OnePlus|OPPO|vivo|realme|Google|Motorola|Bose|JBL|Harman International|Sony|Fitbit|Garmin|Nothing Technology|Transsion/i],
+  ["extender", "WiFi extenders", "Extender", "repeaters that stretch someone's WiFi",
+    /[-_ ]ext(\d?g?)?$|[-_]ext[-_]|extender|repeater|_rpt$|^re\d{3}/i, null],
+  ["guest", "Guest networks", "Guest network", "separate WiFi for visitors", /guest|visitor|vouchers?\b/i, null],
+];
+const DEVK = Object.fromEntries(DEV.map(([k, label, one, hint, nameRe, makerRe]) => [k, { label, one, hint, nameRe, makerRe }]));
+function devOf(n) {
+  const name = n[I.ssid] || "", maker = n[I.maker] || "";
+  for (const [k, , , , nameRe, makerRe] of DEV) {
+    if (k === "phone" && n[I.kind] === "wifi" && maker === "Random address" && !HOTSPOT_RE.test(name)) continue;
+    if ((name && nameRe && nameRe.test(name)) || (makerRe && maker && makerRe.test(maker))) {
+      if (k === "phone" && name && !HOTSPOT_RE.test(name) && n[I.kind] === "wifi") continue;   // a router made by Huawei isn't a phone
+      return k;
+    }
+  }
+  return null;
+}
 const POI = {
   open: { label: "Open WiFi", hint: "no password at all", test: (n) => n[I.kind] === "wifi" && n[I.sec] === "open" },
   weak: { label: "Weak security", hint: "WEP or old WPA", test: (n) => n[I.kind] === "wifi" && (n[I.sec] === "wep" || n[I.sec] === "wpa") },
   default: { label: "Default router names", hint: "name never changed, often the password neither", test: (n) => n[I.kind] === "wifi" && DEFAULT_RE.test(n[I.ssid] || "") },
   hidden: { label: "Hidden networks", hint: "WiFi that doesn't send its name", test: (n) => n[I.kind] === "wifi" && !n[I.ssid] },
-  iot: { label: "Printers, cameras and smart home", hint: "from the device name", test: (n) => IOT_RE.test(n[I.ssid] || "") },
-  hotspot: { label: "Phone hotspots", hint: "phone names or random addresses", test: (n) => n[I.kind] === "wifi" && (HOTSPOT_RE.test(n[I.ssid] || "") || n[I.maker] === "Random address") },
   shake: { label: "With a captured handshake", hint: "", test: (n) => !!n[I.hs] },
   mine: { label: "My devices", hint: "", test: (n) => WD.watchSet.has(n[I.mac]) },
 };
+// device types join the same filter as points of interest (key "dev:<kind>")
+for (const [k, { label, one, hint }] of Object.entries(DEVK)) POI["dev:" + k] = { label, one, hint, dev: true, test: (n) => devOf(n) === k };
 function poiOf(n) {
   let s = WD.poiCache.get(n[I.id]);
   if (!s) { s = new Set(Object.keys(POI).filter((k) => POI[k].test(n))); WD.poiCache.set(n[I.id], s); }
@@ -154,11 +203,14 @@ function realDrives() { return WD.drives.filter((d) => d.fmt !== "Packet capture
 /* ===================================================================== map */
 function initMap() {
   const L = window.L;
-  WD.map = L.map("wdMap", { preferCanvas: true, zoomControl: false, worldCopyJump: true, minZoom: 2, maxZoom: 19, zoomSnap: 0.5 })
+  // One canvas for every dot, line and highlight. With a second canvas (Leaflet's default one, used by
+  // anything drawn without a renderer, like the selected network's highlight) the top canvas swallowed
+  // the clicks meant for the dots underneath, so after selecting one network no other could be picked.
+  WD.canvas = L.canvas({ padding: 0.4 });
+  WD.map = L.map("wdMap", { preferCanvas: true, renderer: WD.canvas, zoomControl: false, worldCopyJump: true, minZoom: 2, maxZoom: 19, zoomSnap: 0.5 })
     .setView([25, 10], 2);
   L.control.zoom({ position: "bottomright" }).addTo(WD.map);
   L.control.scale({ position: "bottomleft", imperial: false }).addTo(WD.map);
-  WD.canvas = L.canvas({ padding: 0.4 });
   addBaseMaps();
   WD.map.on("click", (e) => {
     if (WD.settingHome) { setHome(e.latlng); return; }
@@ -170,9 +222,18 @@ function addBaseMaps() {
   const L = window.L;
   WD.base.forEach((l) => WD.map.removeLayer(l)); WD.base = [];
   if (!window.protomapsL) return;
+  const style = WD.prefs.base || "dark";
+  $("#wdMap").dataset.base = style;
+  if (style === "sat") {
+    // Online on purpose and only when chosen: the offline maps are vector street maps, there is no offline imagery.
+    const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 20, maxNativeZoom: 19, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" });
+    sat.addTo(WD.map); WD.base.push(sat);
+    return;
+  }
   const order = [...WD.maps].sort((a, b) => (b.builtin ? 1 : 0) - (a.builtin ? 1 : 0));
   for (const m of order) {
-    const opts = { url: m.url, flavor: "dark", lang: "en", maxDataZoom: m.maxzoom, maxZoom: 20 };
+    const opts = { url: m.url, flavor: style, lang: "en", maxDataZoom: m.maxzoom, maxZoom: 20 };
     if (!m.builtin) { const [w, s, e, n] = m.bounds; opts.bounds = L.latLngBounds([s, w], [n, e]); opts.minZoom = Math.max(0, m.minzoom); }
     const layer = window.protomapsL.leafletLayer(opts);
     layer.addTo(WD.map); WD.base.push(layer);
@@ -426,8 +487,11 @@ function sideOverview() {
   // points of interest, clickable as filters
   const pc = {};
   for (const n of filtered("poi")) for (const k of poiOf(n)) pc[k] = (pc[k] || 0) + 1;
-  const prow = Object.keys(POI).filter((k) => pc[k] || WD.f.poi === k).map((k) => ({ k, label: POI[k].label, v: pc[k] || 0, on: WD.f.poi === k }));
+  const prow = Object.keys(POI).filter((k) => !POI[k].dev && (pc[k] || WD.f.poi === k)).map((k) => ({ k, label: POI[k].label, v: pc[k] || 0, on: WD.f.poi === k }));
   if (prow.length) h += `<div class="wd-h">Points of interest <small>click to filter</small></div>` + bars(prow, { kind: "poi", click: true });
+  const drow = Object.keys(POI).filter((k) => POI[k].dev && (pc[k] || WD.f.poi === k)).map((k) => ({ k, label: POI[k].label, v: pc[k] || 0, on: WD.f.poi === k }))
+    .sort((x, y) => y.v - x.v);
+  if (drow.length) h += `<div class="wd-h">Devices around <small>from names and makers · click to filter</small></div>` + bars(drow, { kind: "poi", click: true });
   if (!WD.watch.length) h += `<div class="wd-note small">Tip: open your own router or phone and press <b>This is mine</b>. Your devices get their own filter and can be left out of exports and reports.</div>`;
   // security (WiFi only), with all security classes clickable as filters
   const secBase = filtered("sec").filter((n) => n[I.kind] === "wifi");
@@ -511,7 +575,7 @@ function sideNet() {
     `<div class="wd-chips">${d.kind === "wifi" ? `<span class="chip" style="color:${(SEC[d.sec] || SEC.none).color}">${esc((SEC[d.sec] || SEC.none).label)}</span>` : ""}` +
     `<span class="chip muted">${esc((KIND[d.kind] || {}).label || d.kind)}</span>${d.band ? `<span class="chip muted">${BAND[d.band]}</span>` : ""}` +
     (() => { const n = WD.nets.find((x) => x[I.id] === d.id); return n ? [...poiOf(n)].filter((k) => k !== "shake" && !(k === "open" || k === "weak"))
-      .map((k) => `<span class="chip wd-poichip${k === "mine" ? " mine" : ""}">${esc(POI[k].label.replace(/s$/, "").replace("My device", "Mine"))}</span>`).join("") : ""; })() + `</div>` +
+      .map((k) => `<span class="chip wd-poichip${k === "mine" ? " mine" : ""}">${esc(POI[k].one || POI[k].label.replace(/s$/, "").replace("My device", "Mine"))}</span>`).join("") : ""; })() + `</div>` +
     `<div class="wd-kvs">` + row("MAC", `<span class="mono">${esc(d.mac)}</span>`) + row("Maker", esc(d.maker)) + row("Security", d.kind === "wifi" ? esc(d.auth) : "") +
     row("Channel", d.channel || "") + row("Frequency", d.freq ? d.freq + " MHz" : "") + row("First seen", esc(d.first)) + row("Last seen", esc(d.last)) +
     row("Seen", `${fmtN(d.n)} times on ${dr.length} drive${dr.length === 1 ? "" : "s"}`) +
@@ -760,6 +824,7 @@ function renderLegend() {
   $$("#wdLayers [data-color]").forEach((b) => b.classList.toggle("on", b.dataset.color === c));
   $("#wdRouteBtn").classList.toggle("on", WD.prefs.route);
   $("#wdGapBtn").classList.toggle("on", !!WD.prefs.gaps);
+  $$("#wdLayers [data-base]").forEach((b) => b.classList.toggle("on", b.dataset.base === (WD.prefs.base || "dark")));
   $("#wdLayers [data-color]").parentElement.classList.toggle("off", WD.prefs.mode === "heat");
   if (WD.prefs.mode === "heat") { box.innerHTML = `<span class="wd-heatkey"></span><span>fewer</span><span>more networks</span>`; return; }
   let items;
@@ -768,7 +833,7 @@ function renderLegend() {
   else items = Object.entries(SEC).filter(([k]) => (WD.F || []).some((n) => n[I.sec] === k)).map(([, v]) => [v.color, v.label]);
   box.innerHTML = items.map(([col, l]) => `<span><i class="wd-dot" style="background:${col}"></i>${esc(l)}</span>`).join("");
 }
-function savePrefs() { WD.api.wd_set("prefs", { color: WD.prefs.color, mode: WD.prefs.mode, route: WD.prefs.route, gaps: !!WD.prefs.gaps, area: WD.prefs.area, mineOut: !!WD.prefs.mineOut }); }
+function savePrefs() { WD.api.wd_set("prefs", { color: WD.prefs.color, mode: WD.prefs.mode, route: WD.prefs.route, gaps: !!WD.prefs.gaps, base: WD.prefs.base || "dark", area: WD.prefs.area, mineOut: !!WD.prefs.mineOut }); }
 
 /* ===================================================================== importing */
 async function importFromPc() {
@@ -1186,6 +1251,11 @@ function bind() {
   });
   $$("#wdLayers [data-mode]").forEach((b) => b.onclick = () => { WD.prefs.mode = b.dataset.mode; savePrefs(); draw(); });
   $$("#wdLayers [data-color]").forEach((b) => b.onclick = () => { WD.prefs.color = b.dataset.color; savePrefs(); draw(); });
+  $$("#wdLayers [data-base]").forEach((b) => b.onclick = () => {
+    if ((WD.prefs.base || "dark") === b.dataset.base) return;
+    WD.prefs.base = b.dataset.base; savePrefs(); addBaseMaps(); renderLegend();
+    if (b.dataset.base === "sat") WD.fb.toast("Satellite photos load from Esri over the internet. Your wardrive data stays on this computer.");
+  });
   $("#wdRouteBtn").onclick = () => { WD.prefs.route = !WD.prefs.route; savePrefs(); draw(); };
   $("#wdGapBtn").onclick = () => { WD.prefs.gaps = !WD.prefs.gaps; savePrefs(); draw(); };
   $("#wdFitBtn").onclick = fitAll;

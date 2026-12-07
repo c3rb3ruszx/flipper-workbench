@@ -33,6 +33,8 @@ body.wd-wide .grid > .device { display: none; }
 .wd-main { flex: 1 1 auto !important; min-height: 0; display: grid; grid-template-columns: 1fr 330px; gap: 10px; }
 .wd-mapwrap { position: relative; min-height: 0; border: 1px solid var(--line-2); border-radius: 14px; overflow: hidden; background: #111; }
 #wdMap { position: absolute; inset: 0; background: #1d1d1d; font: 12px var(--px); }
+#wdMap[data-base="light"], #wdMap[data-base="grayscale"] { background: #e9e9e6; }
+#wdMap[data-base="sat"] { background: #0c0f0c; }
 #wdMap.picking, #wdMap.picking .leaflet-interactive { cursor: crosshair !important; }
 
 /* Leaflet in the app's dark look */

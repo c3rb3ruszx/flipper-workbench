@@ -2,6 +2,20 @@
 
 Downloads for every version are on the [Releases](../../releases) page.
 
+## 1.16.0
+
+- **Wardrive: pick any network, then another.** After you selected one network, clicking other dots did
+  nothing: the highlight of the selected network was drawn on its own layer on top of the map and caught
+  every click. Everything is drawn on one layer now.
+- **Wardrive: map styles.** A new *Map* switch above the map: Dark, Light, Gray, or Satellite. The street
+  styles stay offline (download your area under *Maps* for street detail). Satellite photos come from Esri
+  over the internet, only when you choose it; your wardrive data never leaves your computer.
+- **Wardrive: what's around you.** A new *Devices around* list in Overview sorts what you logged into
+  cameras, doorbells, air conditioners, home appliances, solar inverters and batteries, printers, TVs and
+  streamers, cars, GPS trackers, smart home gadgets, phones, WiFi extenders and guest networks. It works
+  from network names and from the maker of each device (the only clue most logs keep for Bluetooth). Click
+  a row to show only those on the map; a selected network shows its type.
+
 ## 1.15.0
 
 - **Sub-GHz library** (On Flipper > Tools): every `.sub` file on your Flipper in one place, grouped by folder
