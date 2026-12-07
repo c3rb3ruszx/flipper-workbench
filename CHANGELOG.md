@@ -2,6 +2,17 @@
 
 Downloads for every version are on the [Releases](../../releases) page.
 
+## 1.17.0
+
+- **Wardrive: Bluetooth devices get a type.** Most wardrive logs keep no Bluetooth names, so Workbench now
+  reads the address itself. A registered maker prefix gives the brand (air conditioners, TVs, printers,
+  laptops, trackers, network gear and more makers known now). Without one, the kind of random address tells a
+  lot: private rotating addresses are phones, watches, earbuds and laptops; fixed random ones are bands,
+  item trackers, beacons, remotes and sensors; short-lived anonymous ones are Find My and Fast Pair style
+  broadcasts. New groups in *Devices around*: Computers and consoles, Network equipment, Bluetooth gadgets,
+  Anonymous Bluetooth broadcasts.
+- A selected Bluetooth device shows its address type and what it probably is, with the reason.
+
 ## 1.16.0
 
 - **Wardrive: pick any network, then another.** After you selected one network, clicking other dots did

@@ -1,12 +1,12 @@
 {
-  "version": "1.16.0",
+  "version": "1.17.0",
   "description": "Windows companion for the Flipper Zero: build apps from a GitHub link or the official catalog, install them over USB, update firmware, manage apps, files and backups, mirror the screen and use the Flipper's CLI.",
   "homepage": "https://github.com/c3rb3ruszx/flipper-workbench",
   "license": "GPL-3.0-only",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/c3rb3ruszx/flipper-workbench/releases/download/v1.16.0/FlipperWorkbench-win64.zip",
-      "hash": "92dff1200e58227d4f8990d22235fa7af5493c0f02307fab393f54c3c92cb018"
+      "url": "https://github.com/c3rb3ruszx/flipper-workbench/releases/download/v1.17.0/FlipperWorkbench-win64.zip",
+      "hash": "0713929cbfbd865bb4f81886b2dd1899f547f349115943d8f6b62f620215ae60"
     }
   },
   "extract_dir": "FlipperWorkbench",

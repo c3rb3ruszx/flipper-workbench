@@ -52,7 +52,7 @@ const DEV = [
     /XEROX|Hewlett Packard|^HP$|Seiko Epson|Canon|Brother Industries|Kyocera|Ricoh|Lexmark/i],
   ["tv", "TVs and streaming", "TV or streamer", "smart TVs, TV boxes, speakers and streaming sticks",
     /\[tv\]|bravia|chromecast|^roku|android ?tv|fire ?tv|firestick|webos|smart ?tv|apple ?tv|mi ?box|tv ?box|^sonos|^tcl\b|hisense|\[av\]|soundbar/i,
-    /Tonly|Gaoshengda|Roku|Sonos|Hisense|TCL King|Vizio|Amlogic/i],
+    /Tonly|Gaoshengda|GSD VIET NAM|Roku|Sonos|Hisense|TCL King|Vizio|Amlogic|Skyworth|Shenzhen Chuangwei/i],
   ["car", "Cars", "Car", "car WiFi, dashcams and infotainment",
     /mb ?wlan|^audi|vw[_ ]?wlan|^skoda|^seat_|tesla|^bmw|myvw|^mini_|^ford|^sync|mychevrolet|chevrolet|toyota|lexus|hyundai|^kia|nissan|mazda|porsche|volvo|^jeep|carplay|android ?auto|dashcam|dash ?cam|car ?wifi|^70mai|^ddpai/i,
     /Harman\/Becker|Continental Automotive|Visteon|Alps Alpine|Panasonic Automotive|Bosch Car|Denso|Mitsubishi Electric Automotive/i],
@@ -60,22 +60,54 @@ const DEV = [
     /tracker|\bgps\b|telematic|^teltonika|airtag/i, /Teltonika|Quectel|Telit|Sierra Wireless|u-blox|SIMCom|Queclink|Concox|Calamp/i],
   ["smarthome", "Smart home and IoT", "Smart home", "smart plugs, lights, sensors and WiFi modules",
     /^smartlife|tuya|shelly|tasmota|sonoff|^esp[_-]?[0-9a-f]{4,}|esp32|esp8266|meross|govee|^kasa|^tapo_|philips[- ]?hue|^hue|broadlink|^wf\d_|wiz_|^yeelight|^lifx|\bbulb\b|\bled\b|smart ?plug|aqara|switchbot/i,
-    /Tuya|Espressif|Bouffalo|MXCHIP|High-Flying|AI-Link|Beken|Telink|Zengge|Qinheng|Feasycom|Silicon Laboratories|Shelly|Lumi United|Signify|Philips Lighting|Wiz Connected|Yeelight|LIFX|Belkin International|Allterco|Nordic Semiconductor/i],
-  ["phone", "Phones and gadgets", "Phone or gadget", "phones, hotspots, watches and earbuds",
-    HOTSPOT_RE, /^Apple$|^Samsung|Xiaomi|Huawei Device|OnePlus|OPPO|vivo|realme|Google|Motorola|Bose|JBL|Harman International|Sony|Fitbit|Garmin|Nothing Technology|Transsion/i],
+    /Tuya|Espressif|Bouffalo|MXCHIP|High-Flying|AI-Link|Beken|Telink|Zengge|Qinheng|Shelly|Lumi United|Signify|Philips Lighting|Wiz Connected|Yeelight|LIFX|Belkin International|Allterco/i],
+  ["phone", "Phones, watches and earbuds", "Phone or wearable", "phones, hotspots, watches and earbuds",
+    HOTSPOT_RE, /^Apple$|^Samsung|Xiaomi|Huawei Device|Honor Device|OnePlus|OPPO|vivo|realme|Google|Motorola|Bose|JBL|Harman International|Sony|Fitbit|Garmin|Nothing Technology|Transsion|Huami|Zepp|Anhui Huami|Polar Electro|Suunto|Sennheiser|GN Audio|GN Hearing|Jabra|Beats|Anker|Edifier|Bang & Olufsen|Skullcandy|Amazfit|Shenzhen Qcy|Soundcore|Plantronics|Withings|Oura/i],
+  ["computer", "Computers and consoles", "Computer", "laptops, PCs, game consoles and their accessories",
+    /^desktop-|^laptop-|macbook|-pc$|playstation|^ps[45]-|xbox|nintendo|switch_/i,
+    /Intel Corporate|Hon Hai|CHONGQING FUGUI|Liteon|AzureWave|Dell |^Dell|Lenovo|LCFC|Microsoft|Nintendo|Sony Interactive|Valve|Logitech|Razer|Wistron|Quanta|Compal|Pegatron/i],
+  ["network", "Network equipment", "Network device", "access points and switches with Bluetooth for setup",
+    null, /Cisco|Ubiquiti|Ruijie|Aruba|Juniper|Mist Systems|Meraki|Fortinet|Extreme Networks|Cambium/i],
+  ["tag", "Bluetooth gadgets", "Bluetooth gadget", "bands, item trackers, beacons, remotes, sensors and toys",
+    /tile|chipolo|airtag|smarttag|beacon|^mi band|^band|tracker tag/i,
+    /Texas Instruments|Nordic Semiconductor|Silicon Laboratories|Barrot|AltoBeam|Realtek|Actions (Zhuhai|Semi)|Bestechnic|Airoha|Qualcomm|Murata|NXP|Dialog Semi|Renesas|Cypress|Infineon|Microchip|Tile,|Chipolo|SJI Industry|Mega Well|Shanghai XinMiaoLink|Shenzhen Feasycom/i],
   ["extender", "WiFi extenders", "Extender", "repeaters that stretch someone's WiFi",
     /[-_ ]ext(\d?g?)?$|[-_]ext[-_]|extender|repeater|_rpt$|^re\d{3}/i, null],
   ["guest", "Guest networks", "Guest network", "separate WiFi for visitors", /guest|visitor|vouchers?\b/i, null],
+  ["beacon", "Anonymous Bluetooth broadcasts", "Anonymous broadcast", "phones, earbuds and trackers sending short-lived beacons", null, null],
 ];
 const DEVK = Object.fromEntries(DEV.map(([k, label, one, hint, nameRe, makerRe]) => [k, { label, one, hint, nameRe, makerRe }]));
+// Bluetooth LE address types, from the two top bits when the prefix isn't a registered maker
+// (Bluetooth Core spec, vol 6 part B 1.3). Logs don't say whether an address is public or random,
+// so a registered maker is read as public.
+const BLE_ADDR = {
+  public: { label: "Fixed maker address", note: "The address carries the maker's registered prefix." },
+  rpa: { label: "Private, rotating", note: "This kind of address changes every few minutes so the device can't be followed. Phones, tablets, watches, earbuds and laptops use it, so one device can show up as several dots along a drive." },
+  static: { label: "Random, fixed", note: "Made up once and kept, often for life. Typical of fitness bands, item trackers, beacons, remotes, sensors and other small gadgets." },
+  nrpa: { label: "Anonymous, short-lived", note: "Used for broadcasts that don't need a reply, like the Find My and Fast Pair beacons phones, earbuds and item trackers send." },
+  odd: { label: "Unknown", note: "Neither a registered maker nor a valid random address." },
+};
+function bleAddr(n) {
+  const maker = n[I.maker] || "";
+  if (maker && maker !== "Random address") return "public";
+  const t = parseInt(String(n[I.mac]).slice(0, 2), 16) >> 6;
+  return ["nrpa", "rpa", "odd", "static"][t] || "odd";
+}
 function devOf(n) {
   const name = n[I.ssid] || "", maker = n[I.maker] || "";
   for (const [k, , , , nameRe, makerRe] of DEV) {
     if (k === "phone" && n[I.kind] === "wifi" && maker === "Random address" && !HOTSPOT_RE.test(name)) continue;
+    if ((k === "computer" || k === "network") && n[I.kind] !== "ble" && !(name && nameRe && nameRe.test(name))) continue;  // Foxconn/Cisco also make routers
     if ((name && nameRe && nameRe.test(name)) || (makerRe && maker && makerRe.test(maker))) {
       if (k === "phone" && name && !HOTSPOT_RE.test(name) && n[I.kind] === "wifi") continue;   // a router made by Huawei isn't a phone
       return k;
     }
+  }
+  if (n[I.kind] === "ble") {               // nameless, maker unknown: go by the kind of address it uses
+    const a = bleAddr(n);
+    if (a === "rpa") return "phone";
+    if (a === "static") return "tag";
+    if (a === "nrpa") return "beacon";
   }
   return null;
 }
@@ -576,7 +608,12 @@ function sideNet() {
     `<span class="chip muted">${esc((KIND[d.kind] || {}).label || d.kind)}</span>${d.band ? `<span class="chip muted">${BAND[d.band]}</span>` : ""}` +
     (() => { const n = WD.nets.find((x) => x[I.id] === d.id); return n ? [...poiOf(n)].filter((k) => k !== "shake" && !(k === "open" || k === "weak"))
       .map((k) => `<span class="chip wd-poichip${k === "mine" ? " mine" : ""}">${esc(POI[k].one || POI[k].label.replace(/s$/, "").replace("My device", "Mine"))}</span>`).join("") : ""; })() + `</div>` +
-    `<div class="wd-kvs">` + row("MAC", `<span class="mono">${esc(d.mac)}</span>`) + row("Maker", esc(d.maker)) + row("Security", d.kind === "wifi" ? esc(d.auth) : "") +
+    `<div class="wd-kvs">` + row("MAC", `<span class="mono">${esc(d.mac)}</span>`) + row("Maker", esc(d.maker === "Random address" ? "Not registered (random address)" : d.maker || "Not registered")) +
+    (() => { if (d.kind !== "ble") return ""; const n = WD.nets.find((x) => x[I.id] === d.id); if (!n) return "";
+      const a = BLE_ADDR[bleAddr(n)], k = devOf(n);
+      return row("Address", esc(a.label)) + row("Probably", k ? esc(DEVK[k].hint.replace(/^./, (c) => c.toUpperCase())) : "Can't tell") +
+        `<div class="wd-note small">${esc(a.note)}${k && bleAddr(n) !== "public" ? " The guess comes from the address type alone, since this log has no name for it." : ""}</div>`; })() +
+    row("Security", d.kind === "wifi" ? esc(d.auth) : "") +
     row("Channel", d.channel || "") + row("Frequency", d.freq ? d.freq + " MHz" : "") + row("First seen", esc(d.first)) + row("Last seen", esc(d.last)) +
     row("Seen", `${fmtN(d.n)} times on ${dr.length} drive${dr.length === 1 ? "" : "s"}`) +
     row("Strongest", d.best_rssi == null ? "" : `${d.best_rssi} dBm${best ? " at " + esc(best[0].slice(11)) : ""}`) +
